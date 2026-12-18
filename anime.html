@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AnimeVerse Library - Explore and watch">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="favicon.png">
+  <link rel="icon" sizes="192x192" href="favicon.png">
+  <title>Anime Verse</title>
+
+  <script>
+    (function () {
+      // این کد قبل از رندر شدن صفحه اجرا میشه تا پرش نداشته باشیم
+      const saved = localStorage.getItem('animeverse_state');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+
+          // 1. اعمال زبان و جهت (RTL/LTR)
+          if (parsed.lang) {
+            document.documentElement.setAttribute('lang', parsed.lang);
+            if (parsed.lang === 'fa' || parsed.lang === 'ar') {
+              document.documentElement.setAttribute('dir', 'rtl');
+            } else {
+              document.documentElement.setAttribute('dir', 'ltr');
+            }
+          }
+
+          // 2. اعمال تم
+          if (parsed.theme && parsed.theme !== 'default') {
+            document.documentElement.setAttribute('data-theme', parsed.theme);
+          }
+
+          // 3. اعمال رنگ اصلی
+          if (parsed.accent) {
+            const r = parseInt(parsed.accent.slice(1, 3), 16);
+            const g = parseInt(parsed.accent.slice(3, 5), 16);
+            const b = parseInt(parsed.accent.slice(5, 7), 16);
+            const root = document.documentElement;
+            root.style.setProperty('--accent', parsed.accent);
+            root.style.setProperty('--accent-transparent', `rgba(${r}, ${g}, ${b}, 0.15)`);
+            root.style.setProperty('--glow-color', `rgba(${r}, ${g}, ${b}, 0.2)`);
+          }
+        } catch (e) { }
+      }
+    })();
+  </script>
+
+  <style>
+    /* =========================================
+       1. VARIABLES & THEME SYSTEM
+       ========================================= */
+    :root {
+      --bg-base: #050507;
+      --bg-surface: #0d0d12;
+      --bg-surface-hover: #15151c;
+      --bg-elevated: #1a1a24;
+      --text-primary: #ffffff;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --border-color: #272732;
+      --border-highlight: #3f3f52;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --accent-transparent: rgba(99, 102, 241, 0.15);
+      --glow-color: rgba(99, 102, 241, 0.2);
+      --font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-fa: 'Vazirmatn', 'Tahoma', sans-serif;
+      --radius-sm: 8px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-full: 9999px;
+      --transition-fast: 0.15s ease;
+      --transition-normal: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-slow: 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    [data-theme="light"] {
+      --bg-base: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-surface-hover: #f1f5f9;
+      --bg-elevated: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --border-color: #e2e8f0;
+      --border-highlight: #cbd5e1;
+      --glow-color: rgba(99, 102, 241, 0.08);
+    }
+
+    [data-theme="midnight"] {
+      --bg-base: #020617;
+      --bg-surface: #0f172a;
+      --bg-surface-hover: #1e293b;
+      --accent: #38bdf8;
+      --glow-color: rgba(56, 189, 248, 0.2);
+      --accent-transparent: rgba(56, 189, 248, 0.15);
+    }
+
+    [data-theme="forest"] {
+      --bg-base: #022c22;
+      --bg-surface: #064e3b;
+      --bg-surface-hover: #065f46;
+      --accent: #10b981;
+      --glow-color: rgba(16, 185, 129, 0.2);
+      --accent-transparent: rgba(16, 185, 129, 0.15);
+    }
+
+    [data-theme="crimson"] {
+      --bg-base: #1a0505;
+      --bg-surface: #2a0a0a;
+      --bg-surface-hover: #3a0f0f;
+      --accent: #ef4444;
+      --glow-color: rgba(239, 68, 68, 0.2);
+      --accent-transparent: rgba(239, 68, 68, 0.15);
+    }
+
+    /* =========================================
+       2. RESET & BASE STYLES
+       ========================================= */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      font-family: var(--font-family);
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color var(--transition-normal), color var(--transition-normal);
+    }
+
+    body[dir="rtl"] {
+      font-family: var(--font-fa);
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    button,
+    input,
+    select {
+      font-family: inherit;
+      border: none;
+      background: none;
+      cursor: pointer;
+      outline: none;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg-base);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-highlight);
+      border-radius: var(--radius-full);
+      border: 2px solid var(--bg-base);
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent);
+    }
+
+    .bg-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: -1;
+      pointer-events: none;
+      background: radial-gradient(circle at 15% 50%, var(--glow-color) 0%, transparent 50%),
+        radial-gradient(circle at 85% 30%, var(--glow-color) 0%, transparent 50%);
+      transition: background var(--transition-slow);
+    }
+
+    /* =========================================
+       3. HEADER
+       ========================================= */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: var(--bg-base);
+      border-bottom: 1px solid var(--border-color);
+      transition: background-color var(--transition-normal), border-color var(--transition-normal);
+    }
+
+    .header-content {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 1.2rem;
+    }
+
+    .logo-text span {
+      color: var(--accent);
+      transition: color var(--transition-normal);
+    }
+
+    .nav-menu {
+      display: flex;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .nav-link {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      position: relative;
+      transition: color var(--transition-fast);
+      padding: 8px 0;
+    }
+
+    .nav-link:hover {
+      color: var(--text-primary);
+    }
+
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 0%;
+      height: 2px;
+      background: var(--accent);
+      transition: width var(--transition-normal);
+      border-radius: var(--radius-full);
+    }
+
+    .nav-link:hover::after,
+    .nav-link.active::after {
+      width: 100%;
+    }
+
+    .back-home-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-full);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: all var(--transition-normal);
+    }
+
+    .back-home-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-transparent);
+      color: var(--accent);
+    }
+
+    .back-home-btn svg {
+      width: 18px;
+      height: 18px;
+      transition: transform var(--transition-fast);
+    }
+
+    .back-home-btn:hover svg {
+      transform: translateX(-4px);
+    }
+
+    body[dir="rtl"] .back-home-btn:hover svg {
+      transform: translateX(4px) rotate(180deg);
+    }
+
+    body[dir="rtl"] .back-home-btn svg {
+      transform: rotate(180deg);
+    }
+
+    /* =========================================
+       4. LIBRARY CONTROLS
+       ========================================= */
+    .main-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    .page-header {
+      margin-bottom: 32px;
+      animation: fadeUp 0.6s var(--transition-slow) both;
+    }
+
+    .page-title {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -1px;
+      margin-bottom: 8px;
+    }
+
+    .page-desc {
+      color: var(--text-secondary);
+      font-size: 1.1rem;
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 32px;
+      animation: fadeUp 0.6s var(--transition-slow) 0.1s both;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 250px;
+      position: relative;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 14px 16px 14px 44px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      transition: border-color var(--transition-fast);
+    }
+
+    body[dir="rtl"] .search-box input {
+      padding: 14px 44px 14px 16px;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 18px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    body[dir="rtl"] .search-box svg {
+      left: auto;
+      right: 16px;
+    }
+
+    .filter-select {
+      padding: 14px 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      cursor: pointer;
+      appearance: none;
+      min-width: 150px;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right 16px center;
+      background-size: 16px;
+      transition: border-color var(--transition-fast);
+    }
+
+    body[dir="rtl"] .filter-select {
+      background-position: left 16px center;
+    }
+
+    .filter-select:focus {
+      border-color: var(--accent);
+    }
+
+    .genre-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 32px;
+      animation: fadeUp 0.6s var(--transition-slow) 0.2s both;
+    }
+
+    .chip {
+      padding: 8px 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-full);
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .chip:hover {
+      border-color: var(--border-highlight);
+      color: var(--text-primary);
+    }
+
+    .chip.active {
+      background: var(--accent-transparent);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* =========================================
+       5. ANIME GRID
+       ========================================= */
+    .anime-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 24px;
+    }
+
+    .anime-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform var(--transition-normal), border-color var(--transition-normal), box-shadow var(--transition-normal);
+      animation: fadeUp 0.5s var(--transition-slow) both;
+      will-change: transform;
+    }
+
+    .anime-card:hover {
+      border-color: var(--border-highlight);
+      transform: translateY(-6px);
+      box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.4);
+    }
+
+    .card-img {
+      width: 100%;
+      aspect-ratio: 2/3;
+      background: var(--bg-elevated);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform var(--transition-slow);
+    }
+
+    .anime-card:hover .card-img img {
+      transform: scale(1.05);
+    }
+
+    .card-rating {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(0, 0, 0, 0.8);
+      color: #fbbf24;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 700;
+      backdrop-filter: blur(4px);
+    }
+
+    body[dir="rtl"] .card-rating {
+      right: auto;
+      left: 12px;
+    }
+
+    .card-info {
+      padding: 16px;
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-meta {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* =========================================
+       6. MODAL (EPISODES & VIDEO)
+       ========================================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      opacity: 0;
+      visibility: hidden;
+      transition: all var(--transition-normal);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* =========================================
+       MODAL (ساده و بهینه برای فیت شدن ویدیو)
+       ========================================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.9);
+      display: none;
+      z-index: 1000;
+      padding: 16px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-content {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      width: 100%;
+      max-width: 1000px;
+      max-height: 95vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .modal-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .close-modal {
+      font-size: 1.5rem;
+      color: var(--text-secondary);
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    .close-modal:hover {
+      color: var(--text-primary);
+    }
+
+    .modal-body {
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    @media (min-width: 768px) {
+      .modal-body {
+        flex-direction: row;
+        height: 600px;
+      }
+    }
+
+    /* 🔴 مهم‌ترین بخش: کادر ویدیو */
+    .modal-video-section {
+      flex: 1;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    .modal-video-section iframe,
+    .modal-video-section video {
+      width: 100%;
+      height: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      /* این دستور باعث میشه ویدیو با نسبت تصویرش توی کادر فیت بشه */
+      border: none;
+    }
+
+    .modal-episodes-section {
+      flex: 1;
+      padding: 20px;
+      border-left: 1px solid var(--border-color);
+      overflow-y: auto;
+      max-width: 300px;
+    }
+
+    body[dir="rtl"] .modal-episodes-section {
+      border-left: none;
+      border-right: 1px solid var(--border-color);
+    }
+
+    .season-group {
+      margin-bottom: 20px;
+    }
+
+    .season-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .episode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(45px, 1fr));
+      gap: 8px;
+    }
+
+    .episode-btn {
+      padding: 8px 0;
+      text-align: center;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .episode-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .episode-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+
+    .episode-btn.watched {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: #10b981;
+      color: #10b981;
+    }
+
+    /* موبایل */
+    @media (max-width: 768px) {
+      .modal-overlay {
+        padding: 0;
+      }
+
+      .modal-content {
+        border-radius: 0;
+        max-height: 100vh;
+        height: 100vh;
+      }
+
+      .modal-body {
+        flex-direction: column;
+        height: auto;
+        flex: 1;
+      }
+
+      .modal-video-section {
+        min-height: 250px;
+        max-height: 40vh;
+        aspect-ratio: 16/9;
+        flex: none;
+      }
+
+      .modal-episodes-section {
+        max-width: 100%;
+        border-left: none;
+        border-top: 1px solid var(--border-color);
+      }
+
+      body[dir="rtl"] .modal-episodes-section {
+        border-right: none;
+        border-top: 1px solid var(--border-color);
+      }
+    }
+
+    /* استایل دکمه دانلود برای موبایل */
+    #downloadBtn {
+      display: none;
+      /* پیش‌فرض مخفی */
+      width: 100%;
+      padding: 12px;
+      background: var(--accent);
+      color: white;
+      text-align: center;
+      text-decoration: none;
+      border-radius: var(--radius-sm);
+      font-weight: bold;
+      transition: opacity 0.2s;
+    }
+
+    #downloadBtn:hover {
+      opacity: 0.8;
+    }
+
+    .video-placeholder {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .modal-episodes-section {
+      flex: 1;
+      padding: 24px;
+      border-left: 1px solid var(--border-color);
+    }
+
+    body[dir="rtl"] .modal-episodes-section {
+      border-left: none;
+      border-right: 1px solid var(--border-color);
+    }
+
+    .season-group {
+      margin-bottom: 24px;
+    }
+
+    .season-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .episode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+      gap: 8px;
+    }
+
+    .episode-btn {
+      padding: 10px 0;
+      text-align: center;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all var(--transition-fast);
+      cursor: pointer;
+    }
+
+    .episode-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-transparent);
+      color: var(--accent);
+    }
+
+    .episode-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+
+    .episode-btn.watched {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: #10b981;
+      color: #10b981;
+    }
+
+    .episode-btn.watched.active {
+      background: #10b981;
+      color: white;
+    }
+
+    /* =========================================
+       7. ANIMATIONS & RESPONSIVE
+       ========================================= */
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .nav-menu {
+        display: none;
+      }
+
+      .back-home-btn span {
+        display: none;
+      }
+
+      .back-home-btn {
+        padding: 10px;
+        border-radius: 50%;
+      }
+
+      .modal-body {
+        flex-direction: column;
+      }
+
+      .modal-episodes-section {
+        border-left: none;
+        border-top: 1px solid var(--border-color);
+      }
+
+      body[dir="rtl"] .modal-episodes-section {
+        border-right: none;
+        border-top: 1px solid var(--border-color);
+      }
+
+      .anime-grid {
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 16px;
+      }
+
+      .card-title {
+        font-size: 1rem;
+      }
+    }
+
+    /* =========================================
+       لوگوی متحرک رنگی (Animated Logo) - برای همه نمایشگرها
+       ========================================= */
+    .logo-icon {
+      background-size: 300% 300% !important;
+      animation: logoGradient 2s ease infinite !important;
+      color: #fff !important;
+      box-shadow: 0 0 20px rgba(99, 102, 241, 0.5);
+      transition: box-shadow 0.3s ease, transform 0.3s ease;
+    }
+
+    .logo-icon:hover {
+      box-shadow: 0 0 35px rgba(99, 102, 241, 0.9), 0 0 15px rgba(236, 72, 153, 0.6);
+    }
+
+    @keyframes logoGradient {
+      0% {
+        background-image: linear-gradient(135deg, #6366f1, #ec4899, #f59e0b, #10b981);
+        background-position: 0% 50%;
+      }
+
+      25% {
+        background-image: linear-gradient(135deg, #ec4899, #f59e0b, #10b981, #3b82f6);
+        background-position: 100% 50%;
+      }
+
+      50% {
+        background-image: linear-gradient(135deg, #f59e0b, #10b981, #3b82f6, #6366f1);
+        background-position: 0% 50%;
+      }
+
+      75% {
+        background-image: linear-gradient(135deg, #10b981, #3b82f6, #6366f1, #ec4899);
+        background-position: 100% 50%;
+      }
+
+      100% {
+        background-image: linear-gradient(135deg, #6366f1, #ec4899, #f59e0b, #10b981);
+        background-position: 0% 50%;
+      }
+    }
+
+    .logo:hover .logo-icon {
+      transform: scale(1.1) rotate(-5deg);
+    }
+
+    /* =========================================
+   علاقه‌مندی‌ها (Favorites)
+   ========================================= */
+    .fav-btn {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      z-index: 2;
+      backdrop-filter: blur(4px);
+    }
+
+    body[dir="rtl"] .fav-btn {
+      left: auto;
+      right: 12px;
+    }
+
+    .fav-btn:hover {
+      background: rgba(0, 0, 0, 0.9);
+      transform: scale(1.1);
+      border-color: var(--accent);
+    }
+
+    .fav-btn.active {
+      color: #ef4444;
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.2);
+    }
+
+    /* فیلتر علاقه‌مندی‌ها */
+    .fav-filter-btn {
+      padding: 14px 20px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .fav-filter-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .fav-filter-btn.active {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: #ef4444;
+      color: #ef4444;
+    }
+
+    .fav-filter-btn {
+      padding: 14px 20px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .fav-filter-btn:hover {
+      border-color: #ef4444;
+      color: #ef4444;
+    }
+
+    .fav-filter-btn.active {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: #ef4444;
+      color: #ef4444;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="bg-container"></div>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="header-content">
+      <a href="index.html" class="logo">
+        <div class="logo-icon">A</div>
+        <div class="logo-text" data-i18n="logo">Anime<span>Verse</span></div>
+      </a>
+
+      <nav class="nav-menu">
+        <a href="index.html" class="nav-link" data-i18n="nav_home">Home</a>
+        <a href="anime.html" class="nav-link active" data-i18n="nav_library">Library</a>
+        <a href="about.html" class="nav-link" data-i18n="nav_about">About</a>
+        <a href="rules.html" class="nav-link" data-i18n="nav_rules">Rules</a>
+        <a href="music.html" class="nav-link" data-i18n="nav_music">Music</a>
+      </nav>
+
+      <div class="header-actions">
+        <a href="index.html" class="back-home-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span data-i18n="btn_back">Back to Home</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-container">
+
+    <div class="page-header">
+      <h1 class="page-title" data-i18n="lib_title">Anime Library</h1>
+      <p class="page-desc" data-i18n="lib_desc">Explore, search, and watch your favorite series.</p>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls-bar">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="searchInput" placeholder="Search anime..." data-i18n="search_placeholder">
+      </div>
+      <select class="filter-select" id="sortSelect">
+        <option value="default" data-i18n="sort_default">Sort: Default</option>
+        <option value="rating" data-i18n="sort_rating">Sort: Highest Rating</option>
+        <option value="year" data-i18n="sort_year">Sort: Newest</option>
+        <option value="name" data-i18n="sort_name">Sort: A-Z</option>
+      </select>
+      <button class="fav-filter-btn" id="favFilterBtn" data-i18n="fav_only">My Favorites</button>
+    </div>
+
+    <!-- Genres -->
+    <div class="genre-chips" id="genreChips">
+      <!-- دکمه‌های ژانر توسط جاوااسکریپت ساخته می‌شوند -->
+    </div>
+
+    <!-- Grid -->
+    <div class="anime-grid" id="animeGrid">
+      <!-- کارت‌های انیمه توسط جاوااسکریپت ساخته می‌شوند -->
+    </div>
+
+  </main>
+
+  <!-- Modal (پنجره تماشا و قسمت‌ها) -->
+  <div class="modal-overlay" id="animeModal">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle">Anime Title</h2>
+        <button class="close-modal" id="closeModal">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-video-section" id="videoSection">
+          <!-- ویدیو اینجا قرار می‌گیرد -->
+        </div>
+
+        <div class="video-glare"></div>
+
+        <div class="modal-episodes-section" id="episodesSection">
+          <!-- قسمت‌ها اینجا قرار می‌گیرند -->
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- JavaScript -->
+  <script>
+    // =========================================
+    // 1. DATA (اینجا انیمه‌های خودت رو اضافه کن)
+    // =========================================
+    const animeData = [
+      {
+        id: 1,
+        title: "ERASED",
+        titleFa: "شهری که تنها من در آن گمشده‌ام",
+        image: "cover.jpg",
+        rating: 8.5,
+        year: 2016,
+        genres: ["Mystery", "Thriller", "Drama", "Supernatural"],
+        seasons: [
+          {
+            name: "Season 1",
+            episodes: [
+              { name: "Episode 1", url: "" },
+              { name: "Episode 2", url: "" },
+              { name: "Episode 3", url: "" },
+              { name: "Episode 4", url: "" },
+              { name: "Episode 5", url: "" },
+              { name: "Episode 6", url: "" },
+              { name: "Episode 7", url: "" },
+              { name: "Episode 8", url: "" },
+              { name: "Episode 9", url: "" },
+              { name: "Episode 10", url: "" },
+              { name: "Episode 11", url: "" },
+              { name: "Episode 12", url: "" }
+            ]
+          }
+        ]
+      },
+      {
+        id: 2,
+        title: "Solo Leveling",
+        titleFa: "سولو لولینگ",
+        image: "images (1).jpg",
+        rating: 8.4,
+        year: 2024,
+        genres: ["Action", "Fantasy"],
+        seasons: [
+          {
+            name: "Season 1",
+            episodes: [
+              { name: "Episode 1", url: "https://drive.google.com/file/d/1QbZPwllQfqB80lmi-pYsjgUKwAkiV6VD/preview" },
+              { name: "Episode 2", url: "https://drive.google.com/file/d/17mNsYWG0z7KQTsLhV8Ozipma4p-viMEz/preview" },
+              { name: "Episode 3", url: "https://drive.google.com/file/d/17WZER3E7GEMkvc4VfUu_FYPNLAm92Tz9/preview" },
+              { name: "Episode 4", url: "https://drive.google.com/file/d/1egos4qbhLtHHwicdZuAUKkjkqB4apvw3/preview" },
+              { name: "Episode 5", url: "https://drive.google.com/file/d/1tDogSyO1J9tRaAdWx5ER761yOId5HKOh/preview" },
+              { name: "Episode 6", url: "https://drive.google.com/file/d/1OjjPMOsxw25Kon6UVN3Hun6M3w_zIcEG/preview" },
+              { name: "Episode 7", url: "https://drive.google.com/file/d/1SQK43Pw31oMNzpFTIzgiaRI3HJY9iybr/preview" },
+              { name: "Episode 8", url: "https://drive.google.com/file/d/1Sz0KVs2sw1gw1p6ZqFRYE_EjbnGfXvdI/preview" },
+              { name: "Episode 9", url: "https://drive.google.com/file/d/1XE1jA50cREzXqSmqg6kXOJaPvH-9YBU6/preview" },
+              { name: "Episode 10", url: "https://drive.google.com/file/d/1X_fzn9FBynqb0HA3g34qNyaRJ8skCTsp/preview" },
+              { name: "Episode 11", url: "https://drive.google.com/file/d/1MpNkFsKfQ3Dhndg7m3PNE5v2TUoSJmNo/preview" },
+              { name: "Episode 12", url: "https://drive.google.com/file/d/1mBfgnHx9Qtf6co6AVpDD1eG8ANWf57s0/preview" }
+            ]
+          },
+          {
+            name: "Season 2",
+            episodes: [
+              { name: "Episode 1", url: "https://drive.google.com/file/d/1WN_8CEP5V_jyVh5MdzmfjhZYeYpqeqW3/preview" },
+              { name: "Episode 2", url: "https://drive.google.com/file/d/1D7jV7xbc89r3DLuPBAtQB8pwITJaeIdH/preview" },
+              { name: "Episode 3", url: "https://drive.google.com/file/d/1AgagvspLEf6rVLwDt74QCtuY_RvHV70E/preview" },
+              { name: "Episode 4", url: "https://drive.google.com/file/d/1vV-xdHuhnnpgeUap7CLYVZ4Z8WSLVRFN/preview" },
+              { name: "Episode 5", url: "https://drive.google.com/file/d/1BNA0mSWNqM7Q_FHkMQseLTU22oVIH4jV/preview" },
+              { name: "Episode 6", url: "https://drive.google.com/file/d/1jrfRZ8j-1bRu2d3zY2tIoWjp6S4kW0Hz/preview" },
+              { name: "Episode 7", url: "https://drive.google.com/file/d/1VlNuvw_AMJ5vn9mqRpUN6sPFbytf5Tjm/preview" },
+              { name: "Episode 8", url: "https://drive.google.com/file/d/170IiYpdoe0IjmraoLDflffEBAAQg9gPK/preview" },
+              { name: "Episode 9", url: "https://drive.google.com/file/d/1pZqGIG7WLRLF_IC1H0La6HsXtX6h_1zS/preview" },
+              { name: "Episode 10", url: "https://drive.google.com/file/d/1fJOy-2yR7Ck34M49r6H50EMGqOfTyZ8m/preview" },
+              { name: "Episode 11", url: "https://drive.google.com/file/d/1_MGU2YMSUxZoFHtYS8RWlO4CWaMYbem-/preview" },
+              { name: "Episode 12", url: "https://drive.google.com/file/d/1Olwm0I4zMq0NBFONSqIKpg8BuDZrcbCR/preview" },
+              { name: "Episode 13", url: "https://drive.google.com/file/d/1fPi8KQkytLcyw9Azihf0yIUv1Dp4QSlI/preview" }
+            ]
+          }
+        ]
+      },
+      {
+        id: 3,
+        title: "DanDaDan",
+        titleFa: "دان دا دان",
+        image: "Dan Da Dan.jpg",
+        rating: 8.46,
+        year: 2024,
+        genres: ["Action", "comedy", "Supernatural"],
+        seasons: [
+          {
+            name: "Season 1",
+            episodes: [
+              { name: "Episode 1", url: "https://drive.google.com/file/d/1rUMcHjAUFQc99Dl2VhkgpPQI0sLRpSIe/preview" },
+              { name: "Episode 2", url: "https://drive.google.com/file/d/1nk6NhBe0Nh3FLHWRcj8tSEwbl42aMKmz/preview" },
+              { name: "Episode 3", url: "https://drive.google.com/file/d/13s32zAvSIv4ED8HM-bWsK_Qpfifn6cAx/preview" },
+              { name: "Episode 4", url: "https://drive.google.com/file/d/13FcrcIWkXCiffCBsxJPp1ojpSlwfjEYg/preview" },
+              { name: "Episode 5", url: "https://drive.google.com/file/d/1_k3tP3OXnH2sAOhdBMNavi8p3FbyhMrh/preview" },
+              { name: "Episode 6", url: "https://drive.google.com/file/d/1uMaDfLZmsDZD297xaBQ6_s4COhIB2Uh2/preview" },
+              { name: "Episode 7", url: "https://drive.google.com/file/d/1ZKche-mgG7sQsJIyB_2tpTGK_T2EX642/preview" },
+              { name: "Episode 8", url: "https://drive.google.com/file/d/1NgB4Dlgy8j7Q0MAnpSyi66agkWYS9HTr/preview" },
+              { name: "Episode 9", url: "https://drive.google.com/file/d/1jIJTuzwwXiB2rLcvFK-0-ZBEu8Rxgv7l/preview" },
+              { name: "Episode 10", url: "https://drive.google.com/file/d/1cws-C8gp7Tl8L0w-uZTBF8jUNj1tJr__/preview" },
+              { name: "Episode 11", url: "https://drive.google.com/file/d/1hhyIVXgSvZmhDx9rINHKbyeYYzPgRAL2/preview" },
+              { name: "Episode 12", url: "https://drive.google.com/file/d/1q0gahLapWf4c_O8t_zGyr4AhNoXf45pL/preview" }
+            ]
+          },
+          {
+            name: "Season 2",
+            episodes: [
+              { name: "Episode 1", url: "" },
+              { name: "Episode 2", url: "" },
+              { name: "Episode 3", url: "" },
+              { name: "Episode 4", url: "" },
+              { name: "Episode 5", url: "" },
+              { name: "Episode 6", url: "" },
+              { name: "Episode 7", url: "" },
+              { name: "Episode 8", url: "" },
+              { name: "Episode 9", url: "" },
+              { name: "Episode 10", url: "" },
+              { name: "Episode 11", url: "" },
+              { name: "Episode 12", url: "" }
+            ]
+          }
+        ]
+      }
+    ]
+
+    // =========================================
+    // 2. TRANSLATIONS
+    // =========================================
+    const locales = {
+      en: {
+        logo: "Anime<span>Verse</span>", nav_home: "Home", nav_library: "Library", nav_about: "About", nav_rules: "Rules",
+        btn_back: "Back to Home", lib_title: "Anime Library", lib_desc: "Explore, search, and watch your favorite series.",
+        search_placeholder: "Search anime...", sort_default: "Sort: Default", sort_rating: "Sort: Highest Rating",
+        sort_year: "Sort: Newest", sort_name: "Sort: A-Z", all_genres: "All Genres",
+        watch_now: "Watch Now", no_video: "Video not available yet.", episodes: "Episodes",
+        fav_only: "Favorites ♥", nav_music: "Music"
+      },
+      fa: {
+        logo: "Anime<span>Verse</span>", nav_home: "خانه", nav_library: "کتابخانه", nav_about: "درباره", nav_rules: "قوانین",
+        btn_back: "بازگشت به خانه", lib_title: "کتابخانه انیمه", lib_desc: "کاوش، جستجو و تماشای سریال‌های مورد علاقه شما.",
+        search_placeholder: "جستجوی انیمه...", sort_default: "مرتب‌سازی: پیش‌فرض", sort_rating: "مرتب‌سازی: بیشترین امتیاز",
+        sort_year: "مرتب‌سازی: جدیدترین", sort_name: "مرتب‌سازی: الفبا", all_genres: "همه ژانرها",
+        watch_now: "تماشا", no_video: "ویدیو هنوز موجود نیست.", episodes: "قسمت‌ها",
+        fav_only: "علاقه‌مندی‌ها ♥", nav_music: "موزیک"
+      },
+      zh: {
+        logo: "动漫<span>宇宙</span>", nav_home: "首页", nav_library: "库", nav_about: "关于", nav_rules: "规则",
+        btn_back: "返回首页", lib_title: "动漫库", lib_desc: "探索、搜索并观看您最喜欢的系列。",
+        search_placeholder: "搜索动漫...", sort_default: "排序: 默认", sort_rating: "排序: 评分最高",
+        sort_year: "排序: 最新", sort_name: "排序: A-Z", all_genres: "所有类型",
+        watch_now: "立即观看", no_video: "视频尚未提供。", episodes: "剧集",
+        fav_only: "我的收藏 ♥", nav_music: "音乐"
+      },
+      ja: {
+        logo: "アニメ<span>バース</span>", nav_home: "ホーム", nav_library: "ライブラリ", nav_about: "概要", nav_rules: "ルール",
+        btn_back: "ホームに戻る", lib_title: "アニメライブラリ", lib_desc: "お気に入りのシリーズを探索、検索、視聴しましょう。",
+        search_placeholder: "アニメを検索...", sort_default: "並び替え: デフォルト", sort_rating: "並び替え: 評価順",
+        sort_year: "並び替え: 最新", sort_name: "並び替え: 名前順", all_genres: "すべてのジャンル",
+        watch_now: "今すぐ見る", no_video: "ビデオはまだありません。", episodes: "エピソード",
+        fav_only: "お気に入り ♥", nav_music: "音楽"
+      }
+    };
+
+    // =========================================
+    // 3. STATE & DOM
+    // =========================================
+    let appState = {
+      lang: 'en', theme: 'default', accent: '#6366f1',
+      search: '', genre: 'All Genres', sort: 'default',
+      watched: {}, favorites: [], favOnly: false  // ← این خط رو اضافه کن
+    };
+
+    const DOM = {
+      html: document.documentElement,
+      translatableElements: document.querySelectorAll('[data-i18n]'),
+      searchInput: document.getElementById('searchInput'),
+      sortSelect: document.getElementById('sortSelect'),
+      genreChips: document.getElementById('genreChips'),
+      animeGrid: document.getElementById('animeGrid'),
+      modal: document.getElementById('animeModal'),
+      modalTitle: document.getElementById('modalTitle'),
+      closeModal: document.getElementById('closeModal'),
+      videoSection: document.getElementById('videoSection'),
+      episodesSection: document.getElementById('episodesSection')
+    };
+
+    // =========================================
+    // 4. INIT & LANGUAGE
+    // =========================================
+    function initApp() {
+      const saved = localStorage.getItem('animeverse_state');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          appState.lang = parsed.lang || 'en';
+          appState.theme = parsed.theme || 'default';
+          appState.accent = parsed.accent || '#6366f1';
+          appState.watched = parsed.watched || {};
+          appState.favorites = parsed.favorites || [];
+
+          if (appState.theme !== 'default') DOM.html.setAttribute('data-theme', appState.theme);
+          const r = parseInt(appState.accent.slice(1, 3), 16);
+          const g = parseInt(appState.accent.slice(3, 5), 16);
+          const b = parseInt(appState.accent.slice(5, 7), 16);
+          DOM.html.style.setProperty('--accent', appState.accent);
+          DOM.html.style.setProperty('--accent-transparent', `rgba(${r}, ${g}, ${b}, 0.15)`);
+          DOM.html.style.setProperty('--glow-color', `rgba(${r}, ${g}, ${b}, 0.2)`);
+        } catch (e) { }
+      }
+      applyLanguage(appState.lang);
+      buildGenreChips();
+      renderAnime();
+    }
+
+    function saveState() {
+      localStorage.setItem('animeverse_state', JSON.stringify(appState));
+    }
+
+    function applyLanguage(lang) {
+      appState.lang = lang;
+      saveState();
+      const dict = locales[lang] || locales.en;
+      DOM.html.setAttribute('dir', (lang === 'fa' || lang === 'ar') ? 'rtl' : 'ltr');
+      DOM.html.setAttribute('lang', lang);
+
+      DOM.translatableElements.forEach(el => {
+        const key = el.dataset.i18n;
+        if (dict[key]) el.innerHTML = dict[key];
+      });
+
+      // آپدیت کردن placeholder جستجو
+      DOM.searchInput.placeholder = dict.search_placeholder;
+
+      // آپدیت کردن گزینه‌های مرتب‌سازی
+      DOM.sortSelect.options[0].text = dict.sort_default;
+      DOM.sortSelect.options[1].text = dict.sort_rating;
+      DOM.sortSelect.options[2].text = dict.sort_year;
+      DOM.sortSelect.options[3].text = dict.sort_name;
+    }
+
+    // =========================================
+    // 5. BUILD UI (Genres & Grid)
+    // =========================================
+    function buildGenreChips() {
+      const allGenres = new Set(["All Genres"]);
+      animeData.forEach(a => {
+        if (a.genres) a.genres.forEach(g => allGenres.add(g));
+      });
+
+      DOM.genreChips.innerHTML = "";
+      allGenres.forEach(g => {
+        const chip = document.createElement('button');
+        chip.className = `chip ${appState.genre === g ? 'active' : ''}`;
+        chip.textContent = g === "All Genres" ? (locales[appState.lang].all_genres || "All Genres") : g;
+        chip.onclick = () => {
+          appState.genre = g;
+          document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+          chip.classList.add('active');
+          renderAnime();
+        };
+        DOM.genreChips.appendChild(chip);
+      });
+    }
+
+    function renderAnime() {
+      let filtered = animeData.filter(a => {
+        if (!a.title && !a.titleFa) return false; // کارت‌های خالی رو نشون نده
+
+        const matchSearch = (a.title.toLowerCase().includes(appState.search.toLowerCase()) ||
+          (a.titleFa && a.titleFa.includes(appState.search)));
+        const matchGenre = appState.genre === "All Genres" || (a.genres && a.genres.includes(appState.genre));
+        return matchSearch && matchGenre;
+      });
+
+      if (appState.favOnly) {
+        filtered = filtered.filter(a => appState.favorites.includes(a.id));
+      }
+
+      // مرتب‌سازی
+      if (appState.sort === 'rating') filtered.sort((a, b) => b.rating - a.rating);
+      else if (appState.sort === 'year') filtered.sort((a, b) => b.year - a.year);
+      else if (appState.sort === 'name') filtered.sort((a, b) => a.title.localeCompare(b.title));
+
+      DOM.animeGrid.innerHTML = "";
+
+      if (filtered.length === 0) {
+        DOM.animeGrid.innerHTML = `<p style="color: var(--text-muted); grid-column: 1/-1; text-align: center; padding: 40px;">No anime found.</p>`;
+        return;
+      }
+
+      filtered.forEach(a => {
+        const card = document.createElement('div');
+        card.className = "anime-card";
+        card.onclick = () => openModal(a);
+
+        const imgSrc = a.image ? a.image : 'data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22300%22%3e%3crect width=%22200%22 height=%22300%22 fill=%22%231a1a24%22/%3e%3ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%2364748b%22%3eNo Image%3c/text%3e%3c/svg%3e';
+
+        const displayTitle = (appState.lang === 'fa' && a.titleFa) ? a.titleFa : a.title;
+
+        card.innerHTML = `
+          <div class="card-img">
+            <img src="${imgSrc}" alt="${displayTitle}" loading="lazy">
+            <div class="card-rating">★ ${a.rating || 'N/A'}</div>
+            <button class="fav-btn ${appState.favorites.includes(a.id) ? 'active' : ''}" data-fav-id="${a.id}" title="Toggle favorite">${appState.favorites.includes(a.id) ? '♥' : '♡'}</button>
+          </div>
+          <div class="card-info">
+            <div class="card-title">${displayTitle}</div>
+            <div class="card-meta">
+              <span>${a.year || '----'}</span>
+              <span>${a.genres && a.genres[0] ? a.genres[0] : 'Anime'}</span>
+            </div>
+          </div>
+        `;
+
+        DOM.animeGrid.appendChild(card);
+        card.querySelector('.fav-btn').onclick = (e) => {
+          e.stopPropagation();
+          toggleFavorite(a.id);
+        };
+      });
+    }
+
+    // =========================================
+    // 6. MODAL & VIDEO PLAYER
+    // =========================================
+    function openModal(anime) {
+      const dict = locales[appState.lang] || locales.en;
+      const displayTitle = (appState.lang === 'fa' && anime.titleFa) ? anime.titleFa : anime.title;
+
+      DOM.modalTitle.textContent = displayTitle;
+
+      // ساخت ویدیو پلیر
+      DOM.videoSection.innerHTML = `<div class="video-placeholder">${dict.no_video}</div>`;
+
+      // ساخت لیست قسمت‌ها
+      DOM.episodesSection.innerHTML = "";
+
+      if (!anime.seasons || anime.seasons.length === 0) {
+        DOM.episodesSection.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem;">No episodes added yet.</p>`;
+      } else {
+        anime.seasons.forEach((season, sIdx) => {
+          const seasonDiv = document.createElement('div');
+          seasonDiv.className = "season-group";
+
+          const title = document.createElement('div');
+          title.className = "season-title";
+          title.textContent = season.name || `Season ${sIdx + 1}`;
+          seasonDiv.appendChild(title);
+
+          const epGrid = document.createElement('div');
+          epGrid.className = "episode-grid";
+
+          season.episodes.forEach((ep, eIdx) => {
+            const btn = document.createElement('button');
+            const epKey = `${anime.id}-s${sIdx}-e${eIdx}`;
+            const isWatched = appState.watched[epKey];
+
+            btn.className = `episode-btn ${isWatched ? 'watched' : ''}`;
+            btn.textContent = eIdx + 1;
+            btn.title = ep.name || `Episode ${eIdx + 1}`;
+
+            btn.onclick = () => {
+              // علامت زدن به عنوان دیده شده
+              if (appState.watched[epKey]) delete appState.watched[epKey];
+              else appState.watched[epKey] = true;
+              saveState();
+
+              // آپدیت دکمه‌ها
+              document.querySelectorAll('.episode-btn').forEach(b => b.classList.remove('active'));
+              btn.classList.add('active');
+              if (appState.watched[epKey]) btn.classList.add('watched');
+              else btn.classList.remove('watched');
+
+              // لود کردن ویدیو
+              if (ep.url) {
+                if (ep.url.includes('drive.google.com') || ep.url.includes('aparat.com')) {
+                  DOM.videoSection.innerHTML = `<iframe src="${ep.url}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+                } else {
+                  DOM.videoSection.innerHTML = `<video controls autoplay playsinline src="${ep.url}"></video>`;
+                }
+
+                // 👇 این تیکه برای افکت شیشه‌ایه 👇
+                const glare = document.querySelector('.video-glare');
+                if (glare) {
+                  glare.style.animation = 'none';
+                  glare.offsetHeight;
+                  glare.style.animation = 'glareEffect 1.5s ease-out forwards';
+                }
+
+              } else {
+                DOM.videoSection.innerHTML = `<div style="color:var(--text-muted);">ویدیو موجود نیست</div>`;
+              }
+            };
+
+            epGrid.appendChild(btn);
+          });
+
+          seasonDiv.appendChild(epGrid);
+          DOM.episodesSection.appendChild(seasonDiv);
+        });
+      }
+
+      DOM.modal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      DOM.modal.classList.remove('active');
+      DOM.videoSection.innerHTML = ""; // توقف ویدیو
+      document.body.style.overflow = '';
+    }
+
+    // =========================================
+    // 7. EVENTS
+    // =========================================
+    DOM.closeModal.onclick = closeModal;
+    DOM.modal.onclick = (e) => { if (e.target === DOM.modal) closeModal(); };
+
+    DOM.searchInput.addEventListener('input', (e) => {
+      appState.search = e.target.value;
+      renderAnime();
+    });
+
+    DOM.sortSelect.addEventListener('change', (e) => {
+      appState.sort = e.target.value;
+      renderAnime();
+    });
+
+    document.getElementById('favFilterBtn').addEventListener('click', function () {
+      appState.favOnly = !appState.favOnly;
+      this.classList.toggle('active', appState.favOnly);
+      renderAnime();
+    });
+
+    // =========================================
+    // 8. BOOTSTRAP
+    // =========================================
+    document.addEventListener('DOMContentLoaded', initApp);
+
+    function toggleFavorite(id) {
+      const index = appState.favorites.indexOf(id);
+      if (index > -1) {
+        appState.favorites.splice(index, 1);
+      } else {
+        appState.favorites.push(id);
+      }
+      saveState();
+      renderAnime();
+    }
+
+    // ثبت Service Worker برای PWA
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js')
+          .then(registration => console.log('Service Worker registered'))
+          .catch(err => console.log('Service Worker registration failed:', err));
+      });
+    }
+  </script>
+</body>
+
+</html>
